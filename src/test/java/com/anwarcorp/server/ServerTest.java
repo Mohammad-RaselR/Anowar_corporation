@@ -61,9 +61,9 @@ public final class ServerTest {
             assertTrue(home.body().contains("Issue No. 169856"), "HTML contains issue number");
             assertTrue(home.body().contains("20/08/2019"), "HTML contains issue date");
             assertTrue(home.body().contains("Ka 61/6 Nodda Dhaka, 1212 Bangladesh"), "HTML contains address");
-            assertTrue(home.body().contains("notion-sidebar"), "HTML uses Notion sidebar architecture");
-            assertTrue(home.body().contains("quick-find-modal"), "HTML includes Quick Find modal");
-            assertTrue(home.body().contains("view-dossier"), "HTML includes Full Dossier view");
+            assertTrue(home.body().contains("hero-grid"), "HTML renders editorial hero layout");
+            assertTrue(home.body().contains("property-panel"), "HTML includes Entity Record property card");
+            assertTrue(home.body().contains("certificate-sheet"), "HTML includes Certificate Record view");
             assertTrue(!home.body().toLowerCase().contains("duns"), "HTML must not mention DUNS");
             assertTrue(!home.body().toLowerCase().contains("d-u-n-s"), "HTML must not mention D-U-N-S");
             assertTrue(!home.body().toLowerCase().contains("trading"), "HTML must not position as trading");

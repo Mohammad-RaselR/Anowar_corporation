@@ -162,7 +162,7 @@ public final class ApiHandler implements HttpHandler {
                       <p class="status-message">
                         Your correspondence to %s (Reg. No. %s) has been logged at %s.
                       </p>
-                      <a class="btn-primary" href="/#/contact">Return to Corporate Portal</a>
+                      <a class="btn-primary" href="/#contact">Return to Corporate Portal</a>
                     </div>
                   </main>
                 </body>
