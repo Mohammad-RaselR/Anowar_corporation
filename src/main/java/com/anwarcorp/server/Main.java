@@ -20,25 +20,35 @@ public final class Main {
         int port = parsePort(resolveSetting(args, 1, "PORT", "8080"));
         Path webRoot = Path.of(resolveSetting(args, 2, "WEB_ROOT", "public"));
         Path dataDir = Path.of(resolveSetting(args, 3, "DATA_DIR", "data"));
+        Path resRoot = Path.of(resolveSetting(args, 4, "RES_DIR", "res"));
 
-        RunningServer server = startServer(host, port, webRoot, dataDir);
+        RunningServer server = startServer(host, port, webRoot, dataDir, resRoot);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> server.stop(2)));
 
         System.out.printf(
-                "ANWAR CORPORATION server listening on http://%s:%d (webRoot=%s)%n",
+                "ANWAR CORPORATION server listening on http://%s:%d (webRoot=%s, resRoot=%s)%n",
                 host,
                 server.port(),
-                webRoot.toAbsolutePath().normalize()
+                webRoot.toAbsolutePath().normalize(),
+                resRoot.toAbsolutePath().normalize()
         );
     }
 
     public static RunningServer startServer(String host, int port, Path webRoot, Path dataDir)
             throws IOException {
+        Path normalized = webRoot.toAbsolutePath().normalize();
+        Path parent = normalized.getParent();
+        Path resRoot = (parent != null ? parent : normalized).resolve("res").normalize();
+        return startServer(host, port, webRoot, dataDir, resRoot);
+    }
+
+    public static RunningServer startServer(String host, int port, Path webRoot, Path dataDir, Path resRoot)
+            throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 128);
         InquiryStore inquiryStore = new InquiryStore(dataDir);
 
         server.createContext("/api/", new ApiHandler(inquiryStore));
-        server.createContext("/", new StaticFileHandler(webRoot));
+        server.createContext("/", new StaticFileHandler(webRoot, resRoot));
 
         ExecutorService executor = Executors.newFixedThreadPool(
                 Math.max(4, Runtime.getRuntime().availableProcessors() * 2)

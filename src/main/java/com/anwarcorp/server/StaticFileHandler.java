@@ -30,9 +30,21 @@ public final class StaticFileHandler implements HttpHandler {
     );
 
     private final Path webRoot;
+    private final Path resRoot;
 
     public StaticFileHandler(Path webRoot) {
+        this(webRoot, defaultResRoot(webRoot));
+    }
+
+    public StaticFileHandler(Path webRoot, Path resRoot) {
         this.webRoot = webRoot.toAbsolutePath().normalize();
+        this.resRoot = resRoot.toAbsolutePath().normalize();
+    }
+
+    private static Path defaultResRoot(Path webRoot) {
+        Path normalized = webRoot.toAbsolutePath().normalize();
+        Path parent = normalized.getParent();
+        return (parent != null ? parent : normalized).resolve("res").normalize();
     }
 
     @Override
@@ -56,9 +68,28 @@ public final class StaticFileHandler implements HttpHandler {
             return;
         }
 
-        String relative = rawPath.startsWith("/") ? rawPath.substring(1) : rawPath;
-        Path candidate = webRoot.resolve(relative).normalize();
-        if (!candidate.startsWith(webRoot)) {
+        Path activeRoot = webRoot;
+        String relative;
+        if ("/privacy".equals(rawPath) || "/privacy.html".equals(rawPath)) {
+            activeRoot = resRoot;
+            relative = "privacy.html";
+        } else if ("/terms".equals(rawPath) || "/terms.html".equals(rawPath) || "/term_conditions.html".equals(rawPath)) {
+            activeRoot = resRoot;
+            relative = "term_conditions.html";
+        } else if (rawPath.startsWith("/res/")) {
+            activeRoot = resRoot;
+            relative = rawPath.substring("/res/".length());
+        } else {
+            relative = rawPath.startsWith("/") ? rawPath.substring(1) : rawPath;
+        }
+
+        if (relative.isEmpty()) {
+            sendNotFound(exchange, isHead);
+            return;
+        }
+
+        Path candidate = activeRoot.resolve(relative).normalize();
+        if (!candidate.startsWith(activeRoot)) {
             SecurityHeaders.sendHtml(exchange, 403, renderStatusHtml(403, "Access Denied",
                     "The requested resource cannot be accessed."));
             return;
@@ -66,7 +97,7 @@ public final class StaticFileHandler implements HttpHandler {
 
         if (Files.isDirectory(candidate)) {
             candidate = candidate.resolve("index.html").normalize();
-            if (!candidate.startsWith(webRoot)) {
+            if (!candidate.startsWith(activeRoot)) {
                 sendNotFound(exchange, isHead);
                 return;
             }

@@ -64,6 +64,8 @@ public final class ServerTest {
             assertTrue(home.body().contains("hero-band"), "HTML renders corporate hero layout");
             assertTrue(home.body().contains("charter-card"), "HTML includes statutory charter summary card");
             assertTrue(home.body().contains("certificate-frame"), "HTML includes Certificate of Incorporation extract");
+            assertTrue(home.body().contains("/res/privacy.html"), "HTML links to Privacy Policy");
+            assertTrue(home.body().contains("/res/term_conditions.html"), "HTML links to Terms & Conditions");
             assertTrue(!home.body().toLowerCase().contains("notion"), "HTML does not reference Notion design");
             assertTrue(!home.body().toLowerCase().contains("duns"), "HTML must not mention DUNS");
             assertTrue(!home.body().toLowerCase().contains("d-u-n-s"), "HTML must not mention D-U-N-S");
@@ -186,6 +188,41 @@ public final class ServerTest {
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
             assertEquals(405, methodNotAllowed.statusCode(), "DELETE /api/company returns 405");
+            passed++;
+
+            // 8. OpsTrack Privacy Policy & Terms & Conditions routes
+            for (String privacyPath : new String[]{"/res/privacy.html", "/privacy.html", "/privacy"}) {
+                HttpResponse<String> privacyRes = client.send(
+                        HttpRequest.newBuilder(URI.create(baseUrl + privacyPath)).GET().build(),
+                        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+                );
+                assertEquals(200, privacyRes.statusCode(), "GET " + privacyPath + " returns 200");
+                assertTrue(privacyRes.body().contains("OpsTrack"), privacyPath + " mentions OpsTrack");
+                assertTrue(privacyRes.body().contains("ANWAR CORPORATION"), privacyPath + " mentions ANWAR CORPORATION");
+                assertTrue(privacyRes.body().contains("riadahmedoff@gmail.com"), privacyPath + " mentions contact email");
+                assertTrue(privacyRes.body().contains("2026-12-23"), privacyPath + " includes effective date");
+                assertTrue(privacyRes.body().contains("Privacy Policy"), privacyPath + " includes heading");
+            }
+
+            for (String termsPath : new String[]{"/res/term_conditions.html", "/term_conditions.html", "/terms"}) {
+                HttpResponse<String> termsRes = client.send(
+                        HttpRequest.newBuilder(URI.create(baseUrl + termsPath)).GET().build(),
+                        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+                );
+                assertEquals(200, termsRes.statusCode(), "GET " + termsPath + " returns 200");
+                assertTrue(termsRes.body().contains("OpsTrack"), termsPath + " mentions OpsTrack");
+                assertTrue(termsRes.body().contains("ANWAR CORPORATION"), termsPath + " mentions ANWAR CORPORATION");
+                assertTrue(termsRes.body().contains("riadahmedoff@gmail.com"), termsPath + " mentions contact email");
+                assertTrue(termsRes.body().contains("2026-12-23"), termsPath + " includes effective date");
+                assertTrue(termsRes.body().contains("DSA Compliance"), termsPath + " includes DSA section");
+            }
+
+            HttpResponse<String> resTraversal = client.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/res/../README.md")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+            );
+            assertTrue(resTraversal.statusCode() == 404 || resTraversal.statusCode() == 403,
+                    "Path traversal under /res/ must be blocked");
             passed++;
         } finally {
             deleteRecursively(tempData);
