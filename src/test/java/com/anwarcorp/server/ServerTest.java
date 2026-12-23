@@ -64,8 +64,8 @@ public final class ServerTest {
             assertTrue(home.body().contains("hero-band"), "HTML renders corporate hero layout");
             assertTrue(home.body().contains("charter-card"), "HTML includes statutory charter summary card");
             assertTrue(home.body().contains("certificate-frame"), "HTML includes Certificate of Incorporation extract");
-            assertTrue(home.body().contains("/res/privacy.html"), "HTML links to Privacy Policy");
-            assertTrue(home.body().contains("/res/term_conditions.html"), "HTML links to Terms & Conditions");
+            assertTrue(home.body().contains("res/privacy.html"), "HTML links to Privacy Policy");
+            assertTrue(home.body().contains("res/term_conditions.html"), "HTML links to Terms & Conditions");
             assertTrue(!home.body().toLowerCase().contains("notion"), "HTML does not reference Notion design");
             assertTrue(!home.body().toLowerCase().contains("duns"), "HTML must not mention DUNS");
             assertTrue(!home.body().toLowerCase().contains("d-u-n-s"), "HTML must not mention D-U-N-S");
@@ -190,8 +190,11 @@ public final class ServerTest {
             assertEquals(405, methodNotAllowed.statusCode(), "DELETE /api/company returns 405");
             passed++;
 
-            // 8. OpsTrack Privacy Policy & Terms & Conditions routes
-            for (String privacyPath : new String[]{"/res/privacy.html", "/privacy.html", "/privacy"}) {
+            // 8. OpsTrack Privacy Policy & Terms & Conditions routes (including aliases and trailing slashes)
+            for (String privacyPath : new String[]{
+                    "/res/privacy.html", "/res/privacy.html/", "/res/privacy",
+                    "/privacy.html", "/privacy", "/privacy/", "/privacy-policy"
+            }) {
                 HttpResponse<String> privacyRes = client.send(
                         HttpRequest.newBuilder(URI.create(baseUrl + privacyPath)).GET().build(),
                         HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
@@ -204,7 +207,10 @@ public final class ServerTest {
                 assertTrue(privacyRes.body().contains("Privacy Policy"), privacyPath + " includes heading");
             }
 
-            for (String termsPath : new String[]{"/res/term_conditions.html", "/term_conditions.html", "/terms"}) {
+            for (String termsPath : new String[]{
+                    "/res/term_conditions.html", "/res/term_conditions.html/", "/res/term_conditions",
+                    "/term_conditions.html", "/term_conditions", "/terms.html", "/terms", "/terms/", "/terms-and-conditions"
+            }) {
                 HttpResponse<String> termsRes = client.send(
                         HttpRequest.newBuilder(URI.create(baseUrl + termsPath)).GET().build(),
                         HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
@@ -216,6 +222,11 @@ public final class ServerTest {
                 assertTrue(termsRes.body().contains("2026-12-23"), termsPath + " includes effective date");
                 assertTrue(termsRes.body().contains("DSA Compliance"), termsPath + " includes DSA section");
             }
+
+            assertTrue(Files.exists(webRoot.resolve("res/privacy.html")), "public/res/privacy.html exists");
+            assertTrue(Files.exists(webRoot.resolve("res/term_conditions.html")), "public/res/term_conditions.html exists");
+            assertTrue(Files.exists(webRoot.resolve("privacy.html")), "public/privacy.html exists");
+            assertTrue(Files.exists(webRoot.resolve("term_conditions.html")), "public/term_conditions.html exists");
 
             HttpResponse<String> resTraversal = client.send(
                     HttpRequest.newBuilder(URI.create(baseUrl + "/res/../README.md")).GET().build(),

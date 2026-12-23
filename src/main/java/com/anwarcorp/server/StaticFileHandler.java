@@ -61,6 +61,8 @@ public final class StaticFileHandler implements HttpHandler {
         String rawPath = exchange.getRequestURI().getPath();
         if (rawPath == null || rawPath.isEmpty() || "/".equals(rawPath)) {
             rawPath = "/index.html";
+        } else if (rawPath.length() > 1 && rawPath.endsWith("/")) {
+            rawPath = rawPath.substring(0, rawPath.length() - 1);
         }
 
         if (rawPath.indexOf('\0') >= 0 || rawPath.contains("..")) {
@@ -68,28 +70,8 @@ public final class StaticFileHandler implements HttpHandler {
             return;
         }
 
-        Path activeRoot = webRoot;
-        String relative;
-        if ("/privacy".equals(rawPath) || "/privacy.html".equals(rawPath)) {
-            activeRoot = resRoot;
-            relative = "privacy.html";
-        } else if ("/terms".equals(rawPath) || "/terms.html".equals(rawPath) || "/term_conditions.html".equals(rawPath)) {
-            activeRoot = resRoot;
-            relative = "term_conditions.html";
-        } else if (rawPath.startsWith("/res/")) {
-            activeRoot = resRoot;
-            relative = rawPath.substring("/res/".length());
-        } else {
-            relative = rawPath.startsWith("/") ? rawPath.substring(1) : rawPath;
-        }
-
-        if (relative.isEmpty()) {
-            sendNotFound(exchange, isHead);
-            return;
-        }
-
-        Path candidate = activeRoot.resolve(relative).normalize();
-        if (!candidate.startsWith(activeRoot)) {
+        Path candidate = resolveCandidate(rawPath);
+        if (candidate == null) {
             SecurityHeaders.sendHtml(exchange, 403, renderStatusHtml(403, "Access Denied",
                     "The requested resource cannot be accessed."));
             return;
@@ -97,7 +79,7 @@ public final class StaticFileHandler implements HttpHandler {
 
         if (Files.isDirectory(candidate)) {
             candidate = candidate.resolve("index.html").normalize();
-            if (!candidate.startsWith(activeRoot)) {
+            if (!isWithinAllowedRoots(candidate)) {
                 sendNotFound(exchange, isHead);
                 return;
             }
@@ -130,6 +112,51 @@ public final class StaticFileHandler implements HttpHandler {
 
         byte[] content = Files.readAllBytes(candidate);
         SecurityHeaders.sendBytes(exchange, 200, contentType, content, isHead);
+    }
+
+    private Path resolveCandidate(String rawPath) {
+        if ("/privacy".equals(rawPath) || "/privacy.html".equals(rawPath)
+                || "/privacy-policy".equals(rawPath) || "/res/privacy".equals(rawPath)) {
+            return resolveWithFallback("privacy.html", "res/privacy.html");
+        }
+        if ("/terms".equals(rawPath) || "/terms.html".equals(rawPath)
+                || "/term_conditions".equals(rawPath) || "/term_conditions.html".equals(rawPath)
+                || "/terms-and-conditions".equals(rawPath) || "/res/term_conditions".equals(rawPath)) {
+            return resolveWithFallback("term_conditions.html", "res/term_conditions.html");
+        }
+        if (rawPath.startsWith("/res/")) {
+            String resRel = rawPath.substring("/res/".length());
+            if (resRel.isEmpty()) {
+                return webRoot.resolve("__missing__");
+            }
+            return resolveWithFallback(resRel, "res/" + resRel);
+        }
+
+        String relative = rawPath.startsWith("/") ? rawPath.substring(1) : rawPath;
+        if (relative.isEmpty()) {
+            return webRoot.resolve("__missing__");
+        }
+        Path candidate = webRoot.resolve(relative).normalize();
+        return candidate.startsWith(webRoot) ? candidate : null;
+    }
+
+    private Path resolveWithFallback(String resRelative, String webRelative) {
+        Path resCandidate = resRoot.resolve(resRelative).normalize();
+        if (!resCandidate.startsWith(resRoot)) {
+            return null;
+        }
+        if (Files.exists(resCandidate) && Files.isRegularFile(resCandidate)) {
+            return resCandidate;
+        }
+        Path webCandidate = webRoot.resolve(webRelative).normalize();
+        if (!webCandidate.startsWith(webRoot)) {
+            return null;
+        }
+        return webCandidate;
+    }
+
+    private boolean isWithinAllowedRoots(Path candidate) {
+        return candidate.startsWith(webRoot) || candidate.startsWith(resRoot);
     }
 
     private static String resolveContentType(String fileName) {
