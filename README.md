@@ -1,6 +1,6 @@
 # ANWAR CORPORATION — Official Corporate Portal
 
-Production-ready, zero-dependency Java HTTP server (`com.sun.net.httpserver.HttpServer`) serving a warm, Notion-inspired editorial corporate portal for **ANWAR CORPORATION**.
+Production-ready, zero-dependency Java HTTP server (`com.sun.net.httpserver.HttpServer`) serving the official corporate portal for **ANWAR CORPORATION**.
 
 ## Verified Corporate Particulars
 
@@ -16,7 +16,7 @@ Production-ready, zero-dependency Java HTTP server (`com.sun.net.httpserver.Http
 
 - `src/main/java/com/anwarcorp/server/` — Java HTTP server, security headers, static asset handler (`ETag` + traversal guard), JSON APIs, and inquiry persistence.
 - `src/test/java/com/anwarcorp/server/ServerTest.java` — End-to-end automated Java test suite.
-- `public/` — Notion-inspired editorial HTML, CSS, progressive vanilla JS, SVG favicon, and `robots.txt`.
+- `public/` — Corporate HTML, CSS, progressive vanilla JS, SVG crest favicon, and `robots.txt`.
 - `data/` — JSON Lines persistence directory (`inquiries.jsonl`) created when inquiries are submitted.
 
 ## Quick Start

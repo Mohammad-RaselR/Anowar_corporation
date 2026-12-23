@@ -86,57 +86,32 @@
     }
   }
 
-  function initRegistryTabsAndFilter() {
-    const tabTable = document.getElementById("tab-table");
-    const tabCertificate = document.getElementById("tab-certificate");
-    const panelTable = document.getElementById("panel-table");
-    const panelCertificate = document.getElementById("panel-certificate");
-    const filterInput = document.getElementById("registry-filter");
-    const tbody = document.getElementById("registry-tbody");
-    const emptyState = document.getElementById("registry-empty");
+  function initLedgerFilter() {
+    const filterInput = document.getElementById("ledger-filter");
+    const tbody = document.getElementById("ledger-tbody");
+    const emptyState = document.getElementById("ledger-empty");
+    if (!filterInput || !tbody) {
+      return;
+    }
 
-    if (tabTable && tabCertificate && panelTable && panelCertificate) {
-      function selectTab(mode) {
-        const showTable = mode === "table";
-        tabTable.classList.toggle("is-active", showTable);
-        tabTable.setAttribute("aria-selected", String(showTable));
-        tabCertificate.classList.toggle("is-active", !showTable);
-        tabCertificate.setAttribute("aria-selected", String(!showTable));
-        panelTable.hidden = !showTable;
-        panelCertificate.hidden = showTable;
-        if (filterInput) {
-          filterInput.disabled = !showTable;
+    const rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+    filterInput.addEventListener("input", function () {
+      const query = filterInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      rows.forEach(function (row) {
+        const text = (row.getAttribute("data-filter") || row.textContent || "").toLowerCase();
+        const matches = !query || text.indexOf(query) !== -1;
+        row.hidden = !matches;
+        if (matches) {
+          visibleCount += 1;
         }
+      });
+
+      if (emptyState) {
+        emptyState.hidden = visibleCount > 0;
       }
-
-      tabTable.addEventListener("click", function () {
-        selectTab("table");
-      });
-      tabCertificate.addEventListener("click", function () {
-        selectTab("certificate");
-      });
-    }
-
-    if (filterInput && tbody) {
-      const rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
-      filterInput.addEventListener("input", function () {
-        const query = filterInput.value.trim().toLowerCase();
-        let visibleCount = 0;
-
-        rows.forEach(function (row) {
-          const text = (row.getAttribute("data-filter") || row.textContent || "").toLowerCase();
-          const matches = !query || text.indexOf(query) !== -1;
-          row.hidden = !matches;
-          if (matches) {
-            visibleCount += 1;
-          }
-        });
-
-        if (emptyState) {
-          emptyState.hidden = visibleCount > 0;
-        }
-      });
-    }
+    });
   }
 
   function initInquiryForm() {
@@ -243,6 +218,6 @@
 
   initThemeToggle();
   initCopyButtons();
-  initRegistryTabsAndFilter();
+  initLedgerFilter();
   initInquiryForm();
 })();
